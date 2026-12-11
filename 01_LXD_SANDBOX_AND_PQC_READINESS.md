@@ -2,7 +2,7 @@
 
 > **適用環境**：Ubuntu Desktop（宿主機）＋ LXD（系統容器管理程式）  
 > **使用軟體來源**：`lxd-installer`／`lxd` 官方 Snap、`openssl`（`Main`）、`openssh-client`（`Main`）  
-> **配套腳本**：[`scripts/01_pqc_readiness_check.sh`](scripts/01_pqc_readiness_check.sh)  
+> **配套腳本**：[`scripts/01_pqc_readiness_check.sh`](scripts/01_pqc_readiness_check.sh)（GitHub Repo：[`ikusupuroaj/ubuntu-pqc-lab`](https://github.com/ikusupuroaj/ubuntu-pqc-lab)）  
 > **關聯總指南**：[`00_UBUNTU_PQC_MASTER_GUIDE.md`](00_UBUNTU_PQC_MASTER_GUIDE.md)
 
 這份實戰指南會帶你在單一台 Ubuntu Desktop 上，用 LXD 同時拉起 `Ubuntu 24.04 LTS` 與 `Ubuntu 26.04 LTS` 兩座完全隔離的測試容器，先拍好乾淨快照，再手動與自動化比對兩者的後量子密碼學（PQC）就緒度差異。所有操作都不會更動宿主機的系統設定，做壞了也能一秒還原。
@@ -16,15 +16,17 @@
 ```mermaid
 flowchart TB
     Host["Ubuntu Desktop 宿主機 (Host / lxc CLI + Snap LXD)"]
+    GitHub["GitHub Repo (ikusupuroaj/ubuntu-pqc-lab Raw)"]
     Bridge["lxdbr0 虛擬橋接網路 (NAT + DHCP/DNS)"]
     C24["pqc-2404 容器 (Ubuntu 24.04 LTS / OpenSSL 3.0.x + OpenSSH 9.x)"]
     C26["pqc-2604 容器 (Ubuntu 26.04 LTS / OpenSSL 3.5+ + OpenSSH 10.x)"]
-    Script["scripts/01_pqc_readiness_check.sh (Main 內建工具檢測腳本)"]
+    Script["/tmp/01_pqc_readiness_check.sh (Main 內建工具檢測腳本)"]
 
     Host --> Bridge
     Bridge --> C24
     Bridge --> C26
-    Host -. "lxc file push / lxc exec" .-> Script
+    GitHub -- "方式 A：curl 下載並檢視後執行" --> Script
+    Host -. "方式 B：離線備案 lxc file push" .-> Script
     Script --> C24
     Script --> C26
 ```
@@ -35,7 +37,7 @@ flowchart TB
 - 在 Ubuntu Desktop 上安裝、初始化並驗證 LXD 系統容器環境，並處理常見的群組權限與 UFW 防火牆網橋問題。
 - 同時部署 `pqc-2404` 與 `pqc-2604` 雙版本隔離容器，並建立可一秒還原的 `clean-base` 基準快照。
 - 使用 `openssl` 與 `ssh` 原生指令，親自確認 Ubuntu 24.04 LTS 與 26.04 LTS 在後量子 KEM、數位簽章與 SSH 金鑰交換上的底層斷層。
-- 將自動化檢測腳本 `scripts/01_pqc_readiness_check.sh` 推入容器執行，取得標準化的 `[PASS]` / `[WARN]` / `[INFO]` 基準輸出。
+- 從 GitHub 下載並檢視自動化檢測腳本 `01_pqc_readiness_check.sh`（或於離線環境以 `lxc file push` 推入），在容器內執行並取得標準化的 `[PASS]` / `[WARN]` / `[INFO]` 基準輸出。
 
 ---
 
@@ -166,11 +168,42 @@ lxc exec pqc-2604 -- bash -c "ssh -V; ssh -Q kex | grep -E 'mlkem|sntrup' || tru
 
 ---
 
-## 5. 推送並執行自動化檢測腳本 `scripts/01_pqc_readiness_check.sh`
+## 5. 使用自動化就緒度檢測腳本 `01_pqc_readiness_check.sh`
 
-為了把上述檢查項目標準化，並同時檢查系統上是否已安裝 `nginx` 或 `openssh-server`（以及是否動態連結系統 `libssl`），我們把配套腳本推送到兩台容器內執行。
+為了把上述檢查項目標準化，並同時確認系統是否已安裝 `nginx` 或 `openssh-server`（以及是否動態連結系統 `libssl`），我們將配套檢測腳本放進兩座容器執行。你可以依照實驗環境是否能連上網際網路，選擇從 GitHub 直接下載，或由宿主機推入本機檔案。
 
-請先在 Ubuntu Desktop 宿主機切換到本專案目錄（或直接指定腳本路徑），將 `scripts/01_pqc_readiness_check.sh` 推入兩座容器的 `/tmp/` 目錄：
+### 方式 A（線上環境推薦）：從 GitHub 下載腳本後執行
+
+基於資安最佳實踐，請**不要**直接把遠端腳本管線導給 shell 執行（例如 `curl ... | bash`），而是拆成「下載 → 檢視 → 執行」的步驟。先透過 `lxc exec` 從 GitHub Repo（[`ikusupuroaj/ubuntu-pqc-lab`](https://github.com/ikusupuroaj/ubuntu-pqc-lab)）將原始腳本下載至兩座容器的 `/tmp/` 目錄：
+
+```bash
+# 從 GitHub Raw 下載檢測腳本至 pqc-2404 與 pqc-2604 容器的 /tmp/
+lxc exec pqc-2404 -- curl -fsSL https://raw.githubusercontent.com/ikusupuroaj/ubuntu-pqc-lab/main/scripts/01_pqc_readiness_check.sh -o /tmp/01_pqc_readiness_check.sh
+lxc exec pqc-2604 -- curl -fsSL https://raw.githubusercontent.com/ikusupuroaj/ubuntu-pqc-lab/main/scripts/01_pqc_readiness_check.sh -o /tmp/01_pqc_readiness_check.sh
+```
+
+下載完成後，先用 `head -n 30`（或改用 `less` 完整瀏覽）檢視腳本內容，確認來源與指令無誤：
+
+```bash
+# 檢視下載後的腳本前 30 行內容（亦可改用 less 完整瀏覽）
+lxc exec pqc-2404 -- head -n 30 /tmp/01_pqc_readiness_check.sh
+lxc exec pqc-2604 -- head -n 30 /tmp/01_pqc_readiness_check.sh
+```
+
+確認內容沒有問題後，再於兩座容器內透過 `bash` 執行腳本。執行後會輸出結構化的 `[PASS]`、`[WARN]` 與 `[INFO]` 摘要，方便直接複製貼回下方日誌歸檔區：
+
+```bash
+# 確認腳本內容無誤後，分別於兩座容器執行 PQC 就緒度檢測
+lxc exec pqc-2404 -- bash /tmp/01_pqc_readiness_check.sh
+lxc exec pqc-2604 -- bash /tmp/01_pqc_readiness_check.sh
+```
+
+> [!NOTE]
+> **若未來將 Repo 設為 Private（私人儲存庫）**：`raw.githubusercontent.com` 將無法匿名下載。屆時請改為在 `curl` 加上授權標頭（例如 `-H "Authorization: Bearer <GITHUB_TOKEN>"`），或改採下方的「**方式 B**」由宿主機直接推入腳本。
+
+### 方式 B（離線／氣隙環境備案）：從本機推入腳本
+
+若測試環境處於離線／氣隙（Air-gapped）網路，或該 Repo 已設為 Private 且不便在容器內使用 Token，請在 Ubuntu Desktop 宿主機切換到本專案目錄（或直接指定腳本路徑），以 `lxc file push` 將本機的 `scripts/01_pqc_readiness_check.sh` 推入兩座容器的 `/tmp/` 目錄：
 
 ```bash
 # 從宿主機將檢測腳本推入 pqc-2404 與 pqc-2604 容器
@@ -178,12 +211,12 @@ lxc file push scripts/01_pqc_readiness_check.sh pqc-2404/tmp/01_pqc_readiness_ch
 lxc file push scripts/01_pqc_readiness_check.sh pqc-2604/tmp/01_pqc_readiness_check.sh
 ```
 
-推入完成後，透過 `lxc exec` 分別在兩台容器執行腳本。腳本會輸出結構化的 `[PASS]`、`[WARN]` 與 `[INFO]` 摘要，方便直接複製貼回下方日誌歸檔區。
+推入完成後，同樣透過 `lxc exec` 分別在兩座容器內執行腳本並記錄輸出：
 
 ```bash
-# 於兩座容器內賦予執行權限並執行 PQC 就緒度檢測腳本
-lxc exec pqc-2404 -- bash -c "chmod +x /tmp/01_pqc_readiness_check.sh && /tmp/01_pqc_readiness_check.sh"
-lxc exec pqc-2604 -- bash -c "chmod +x /tmp/01_pqc_readiness_check.sh && /tmp/01_pqc_readiness_check.sh"
+# 於兩座容器內執行推入的 PQC 就緒度檢測腳本
+lxc exec pqc-2404 -- bash /tmp/01_pqc_readiness_check.sh
+lxc exec pqc-2604 -- bash /tmp/01_pqc_readiness_check.sh
 ```
 
 ---
