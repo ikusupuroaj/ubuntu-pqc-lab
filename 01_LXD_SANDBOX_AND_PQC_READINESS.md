@@ -87,6 +87,14 @@ lxc list
 
 ## 3. 建立 `pqc-2404` 與 `pqc-2604` 雙容器與基準快照
 
+> [!TIP]
+> **確認當前 LXD Project**：若你的宿主機平時有建立多個 LXD Project（例如開發／測試隔離專案），在建立容器前建議先執行 `lxc project list`，確認目前啟用的 Project（標記 `(current)` 者，一般預設為 `default`），避免容器建錯專案空間。
+
+```bash
+# 確認當前所在的 LXD Project
+lxc project list
+```
+
 環境就緒後，我們從 Canonical 官方 `ubuntu:` 映像檔來源同時建立兩座容器：一座是代表現有企業主力的 `pqc-2404`（Ubuntu 24.04 LTS），另一座是代表原生 PQC 平台的 `pqc-2604`（Ubuntu 26.04 LTS）。
 
 ```bash
@@ -105,7 +113,15 @@ lxc list
 > [!WARNING]
 > **若 `IPV4` 欄位空白（只有 `IPV6`）**：通常代表宿主機開啟了 `ufw` 防火牆並擋住了 `lxdbr0` 的 DHCP 與 NAT 流量。請在宿主機依序執行 `sudo ufw allow in on lxdbr0`、`sudo ufw route allow in on lxdbr0`、`sudo ufw reload`，再執行 `lxc restart pqc-2404 pqc-2604` 即可恢復。
 
-確認兩台容器都能正常運作後，立刻在還沒做任何改動前，為它們各自建立名為 `clean-base` 的乾淨基準快照，方便後續 `02 ~ 08` 篇指南反覆還原重用。
+確認兩台容器都能正常運作後，建議先等待兩座容器的 `cloud-init` 雲端初始化與網路配置完全就緒，再建立基準快照；否則太早拍攝快照，日後還原時可能會回到尚未初始化完畢的狀態。
+
+```bash
+# 等待兩座容器完成 cloud-init 初始化與網路設定
+lxc exec pqc-2404 -- cloud-init status --wait
+lxc exec pqc-2604 -- cloud-init status --wait
+```
+
+確認 `cloud-init` 完成後，立刻在還沒做任何改動前，為它們各自建立名為 `clean-base` 的乾淨基準快照，方便後續 `02 ~ 08` 篇指南反覆還原重用。
 
 ```bash
 # 為兩座容器建立乾淨基準快照（供後續各篇實驗隨時還原）
@@ -242,26 +258,129 @@ lxc stop pqc-2404 pqc-2604
 
 ## 7. 實機驗證日誌歸檔區
 
-> [!IMPORTANT]
-> **實測狀態：待使用者於 Ubuntu Desktop + LXD 實機執行後回傳終端輸出填入**。  
-> 依據本模組嚴格實測準據，本區段嚴禁預填任何推測或模擬的終端輸出；請於實機執行 `scripts/01_pqc_readiness_check.sh` 後，將完整終端輸出貼回本區段，再更新實測覆蓋率。
+> [!NOTE]
+> **實測狀態：已實測通過（2026-12-12）**  
+> 以下完整收錄來自實測環境 **`demo-ubuntu`**（**Ubuntu 26.04.1 LTS + LXD 6.10.3 LTS**，執行日期：**2026-12-12**）之逐字終端輸出。
 
-### 7.1 `pqc-2404`（Ubuntu 24.04 LTS）實機檢測輸出
+### 7.1 手動檢查輸出（`pqc-2404` vs `pqc-2604`）
 
-- **執行日期**：待填
-- **宿主機／LXD 版本**：待填
+- **執行日期**：2026-12-12
+- **宿主機／LXD 版本**：`demo-ubuntu`（Ubuntu 26.04.1 LTS + LXD 6.10.3 LTS）
 - **終端輸出**：
 
 ```text
-（待使用者於 pqc-2404 執行 /tmp/01_pqc_readiness_check.sh 後貼回完整終端輸出）
+=== 24.04 MANUAL ===
+OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+  { 1.2.840.113549.1.1.1, 2.5.8.1.1, RSA, rsaEncryption } @ default
+sntrup761x25519-sha512@openssh.com
+=== 26.04 MANUAL ===
+OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+  { 2.16.840.1.101.3.4.4.1, id-alg-ml-kem-512, ML-KEM-512, MLKEM512 } @ default
+  { 2.16.840.1.101.3.4.4.2, id-alg-ml-kem-768, ML-KEM-768, MLKEM768 } @ default
+  { 2.16.840.1.101.3.4.4.3, id-alg-ml-kem-1024, ML-KEM-1024, MLKEM1024 } @ default
+  X25519MLKEM768 @ default
+  X448MLKEM1024 @ default
+  SecP256r1MLKEM768 @ default
+  SecP384r1MLKEM1024 @ default
+  { 2.16.840.1.101.3.4.3.17, id-ml-dsa-44, ML-DSA-44, MLDSA44 } @ default
+  { 2.16.840.1.101.3.4.3.18, id-ml-dsa-65, ML-DSA-65, MLDSA65 } @ default
+  { 2.16.840.1.101.3.4.3.19, id-ml-dsa-87, ML-DSA-87, MLDSA87 } @ default
+  { 2.16.840.1.101.3.4.3.20, id-slh-dsa-sha2-128s, SLH-DSA-SHA2-128s } @ default
+  { 2.16.840.1.101.3.4.3.21, id-slh-dsa-sha2-128f, SLH-DSA-SHA2-128f } @ default
+  { 2.16.840.1.101.3.4.3.22, id-slh-dsa-sha2-192s, SLH-DSA-SHA2-192s } @ default
+  { 2.16.840.1.101.3.4.3.23, id-slh-dsa-sha2-192f, SLH-DSA-SHA2-192f } @ default
+  { 2.16.840.1.101.3.4.3.24, id-slh-dsa-sha2-256s, SLH-DSA-SHA2-256s } @ default
+  { 2.16.840.1.101.3.4.3.25, id-slh-dsa-sha2-256f, SLH-DSA-SHA2-256f } @ default
+  { 2.16.840.1.101.3.4.3.26, id-slh-dsa-shake-128s, SLH-DSA-SHAKE-128s } @ default
+sntrup761x25519-sha512
+sntrup761x25519-sha512@openssh.com
+mlkem768x25519-sha256
 ```
 
-### 7.2 `pqc-2604`（Ubuntu 26.04 LTS）實機檢測輸出
+### 7.2 GitHub 下載與 `01_pqc_readiness_check.sh` 實測輸出
 
-- **執行日期**：待填
-- **宿主機／LXD 版本**：待填
+- **執行日期**：2026-12-12
+- **宿主機／LXD 版本**：`demo-ubuntu`（Ubuntu 26.04.1 LTS + LXD 6.10.3 LTS）
 - **終端輸出**：
 
 ```text
-（待使用者於 pqc-2604 執行 /tmp/01_pqc_readiness_check.sh 後貼回完整終端輸出）
+=== 24.04 SCRIPT ===
+============================================================
+ Ubuntu PQC Readiness Check (OS / OpenSSL / OpenSSH / Nginx)
+============================================================
+
+=== 1. 作業系統與核心資訊 ===
+[INFO] 作業系統：Ubuntu 24.04.5 LTS (VERSION_ID=24.04)
+[INFO] 核心版本：7.0.0-48-generic
+
+=== 2. OpenSSL 版本與後量子 KEM 支援 ===
+[INFO] OpenSSL 版本：OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+[WARN] openssl list -kem-algorithms 未包含 ML-KEM
+[WARN] openssl list -kem-algorithms（與 -tls-groups）均未包含 X25519MLKEM768
+
+=== 3. OpenSSL 後量子數位簽章支援 ===
+[WARN] openssl list -signature-algorithms 未包含 ML-DSA
+[WARN] openssl list -signature-algorithms 未包含 SLH-DSA
+
+=== 4. OpenSSH 金鑰交換（KEX）支援 ===
+[INFO] OpenSSH 用戶端版本：OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024
+[WARN] ssh -Q kex 未包含正式標準 mlkem768x25519
+[INFO] ssh -Q kex 包含早期草案混合 KEX：sntrup761x25519-sha512@openssh.com
+
+=== 5. 系統服務與動態函式庫連結檢查（nginx / openssh-server） ===
+[INFO] nginx 尚未安裝（略過檢查）
+[INFO] openssh-server (sshd) 已安裝（路徑：/usr/sbin/sshd，版本：OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024）
+[INFO] openssh-server (sshd) 未直接連結 libssl，但已動態連結系統 libcrypto：libcrypto.so.3 => /lib/x86_64-linux-gnu/libcrypto.so.3 (0x00007a666c800000)
+
+=== 檢測摘要 ===
+PASS: 0 | WARN: 5 | INFO: 8
+整體判定：部分或全部 NIST 原生 PQC 能力尚未就緒（常見於 Ubuntu 24.04 LTS 基準環境，請依上方 [WARN] 項目對照升級或過渡方案）。
+=== 26.04 SCRIPT ===
+============================================================
+ Ubuntu PQC Readiness Check (OS / OpenSSL / OpenSSH / Nginx)
+============================================================
+
+=== 1. 作業系統與核心資訊 ===
+[INFO] 作業系統：Ubuntu 26.04.1 LTS (VERSION_ID=26.04)
+[INFO] 核心版本：7.0.0-48-generic
+
+=== 2. OpenSSL 版本與後量子 KEM 支援 ===
+[INFO] OpenSSL 版本：OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+[PASS] openssl list -kem-algorithms 支援 ML-KEM：  { 2.16.840.1.101.3.4.4.1, id-alg-ml-kem-512, ML-KEM-512, MLKEM512 } @ default;  { 2.16.840.1.101.3.4.4.2, id-alg-ml-kem-768, ML-KEM-768, MLKEM768 } @ default;  { 2.16.840.1.101.3.4.4.3, id-alg-ml-kem-1024, ML-KEM-1024, MLKEM1024 } @ default;  X25519MLKEM768 @ default;  X448MLKEM1024 @ default;  SecP256r1MLKEM768 @ default;  SecP384r1MLKEM1024 @ default;
+[PASS] openssl list -kem-algorithms 支援 X25519MLKEM768
+
+=== 3. OpenSSL 後量子數位簽章支援 ===
+[PASS] openssl list -signature-algorithms 支援 ML-DSA：  { 2.16.840.1.101.3.4.3.17, id-ml-dsa-44, ML-DSA-44, MLDSA44 } @ default;  { 2.16.840.1.101.3.4.3.18, id-ml-dsa-65, ML-DSA-65, MLDSA65 } @ default;  { 2.16.840.1.101.3.4.3.19, id-ml-dsa-87, ML-DSA-87, MLDSA87 } @ default;
+[PASS] openssl list -signature-algorithms 支援 SLH-DSA（共偵測到 12 筆變體）
+
+=== 4. OpenSSH 金鑰交換（KEX）支援 ===
+[INFO] OpenSSH 用戶端版本：OpenSSH_10.2p1 Ubuntu-2ubuntu3.8, OpenSSL 3.5.5 27 Jan 2026
+[PASS] ssh -Q kex 支援 NIST 正式標準混合 KEX：mlkem768x25519-sha256
+[INFO] ssh -Q kex 包含早期草案混合 KEX：sntrup761x25519-sha512 sntrup761x25519-sha512@openssh.com
+
+=== 5. 系統服務與動態函式庫連結檢查（nginx / openssh-server） ===
+[INFO] nginx 尚未安裝（略過檢查）
+[INFO] openssh-server (sshd) 已安裝（路徑：/usr/sbin/sshd，版本：OpenSSH_10.2p1 Ubuntu-2ubuntu3.8, OpenSSL 3.5.5 27 Jan 2026）
+[INFO] openssh-server (sshd) 未直接連結 libssl，但已動態連結系統 libcrypto：libcrypto.so.3 => /lib/x86_64-linux-gnu/libcrypto.so.3 (0x00007c22d1e00000)
+
+=== 檢測摘要 ===
+PASS: 5 | WARN: 0 | INFO: 8
+整體判定：原生 PQC 核心演算法就緒（符合 Ubuntu 26.04 LTS / OpenSSL 3.5+ 與 OpenSSH mlkem768x25519 基線）。
+```
+
+### 7.3 快照還原與停止狀態驗證輸出
+
+- **執行日期**：2026-12-12
+- **宿主機／LXD 版本**：`demo-ubuntu`（Ubuntu 26.04.1 LTS + LXD 6.10.3 LTS）
+- **終端輸出**：
+
+```text
+ls: cannot access '/tmp/01_pqc_readiness_check.sh': No such file or directory
++----------+---------+------+------+-----------+-----------+
+|   NAME   |  STATE  | IPV4 | IPV6 |   TYPE    | SNAPSHOTS |
++----------+---------+------+------+-----------+-----------+
+| pqc-2404 | STOPPED |      |      | CONTAINER | 1         |
++----------+---------+------+------+-----------+-----------+
+| pqc-2604 | STOPPED |      |      | CONTAINER | 1         |
++----------+---------+------+------+-----------+-----------+
 ```
