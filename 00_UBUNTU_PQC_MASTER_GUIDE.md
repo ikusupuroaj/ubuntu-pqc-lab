@@ -178,7 +178,7 @@ openssl list -kem-algorithms | grep -E "MLKEM|ML-KEM|ml-kem"
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | **滿足稽核與法規的加密資產盤點**<br>（面臨供應鏈稽核或 OMB M-26-15） | 建立自動化掃描與加密清冊產出流程，找出獨立加密堆疊 | **LXD 基準 ＋ 全 Canonical CBOM 盤點工具鏈**：<br>`testssl.sh`（`Universe`）＋ `nmap`（`Universe`）掃描網路端點，搭配 `openssl` / `dpkg-query` / `ldd` / `python3-cryptography`（`Main`）自製腳本盤點本機與 Go/Java/Node.js/容器，產出 **CBOM** 報告<br>（對應指南：`01`、`02`） | **盤清加密資產並交付稽核報告**：產出符合 OMB M-26-15 要求的加密清冊，區分網路端點現況、吃得到系統 `libssl` 的服務與獨立加密堆疊應用。 |
 | **2** | **新部署與異質系統啟用抗量子防護**<br>（新上線 Web/API 與舊技術棧應用程式） | 採用原生支援 PQC 的最新 LTS 平台，並排除異質應用與網路中介設備相容風險 | **Ubuntu 26.04 原生堆疊 ＋ 網路／反代卸載**：<br>OpenSSL 3.5+（`Main`）＋ OpenSSH `mlkem768x25519`（`Main`）＋ `nginx` `X25519MLKEM768`（`Main`）反向代理卸載 ＋ MTU 1400–1500 排查<br>（對應指南：`03`、`04`） | **阻斷 HNDL 側錄**：依賴系統 `libssl` 的服務免改碼生效；Go/Java/Node.js/舊容器透過 26.04 Reverse Proxy 卸載，並提前排除中介設備斷線問題。 |
-| **3** | **舊版 Ubuntu 24.04 過渡期延壽防護**<br>（非 FIPS 環境下既有業務暫無法升版） | 實務優先改用 26.04 `nginx` 反代卸載；僅非 FIPS 且無法設反代時評估 OQS 外掛 | **Ubuntu 24.04 OQS 過渡評估（非 FIPS 限定）**：<br>`liboqs`（`Universe`）＋ `oqs-provider`（無官方 `.deb` 須第三方編譯）動態掛載驗證 ＋ OpenSSH `sntrup761` 對照與禁用風險說明<br>（對應指南：`01`、`05`） | **畫清過渡邊界並控管風險**：在確認非 FIPS 合規前提下完成可行性驗證，並明確對照「編譯維護風險」與「改採 26.04 反代卸載」的架構取捨。 |
+| **3** | **舊版 Ubuntu 24.04 過渡期延壽防護**<br>（非 FIPS 環境下既有業務暫無法升版） | 實務優先改用 26.04 `nginx` 反代卸載；僅非 FIPS 且無法設反代時評估 OQS 外掛 | **Ubuntu 24.04 OQS 過渡評估（非 FIPS 限定）**：<br>`liboqs` ＋ `oqs-provider`（24.04 官方倉庫含 `Universe` 皆未收錄，兩者皆須從上游原始碼編譯）動態掛載驗證 ＋ OpenSSH `sntrup761` 對照與禁用風險說明<br>（對應指南：`01`、`05`） | **畫清過渡邊界並控管風險**：在確認非 FIPS 合規前提下完成可行性驗證，並明確對照「編譯維護風險」與「改採 26.04 反代卸載」的架構取捨。 |
 | **4** | **高機敏環境「私鑰不落地」與 DR 保護**<br>（金融、電信、政府與核心憑證中心） | 將古典簽章私鑰抽離檔案系統，統一由 PKCS#11 介面託管並搭配混合傳輸 | **PKCS#11 HSM 模擬與災難復原規劃**：<br>以 `softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）驗證**古典 RSA/ECDSA 私鑰不落地**，對照實體 HSM 差異與 DR（註：`softhsm2` 尚未支援 PKCS#11 3.2 `ML-DSA`）<br>（對應指南：`06`） | **滿足過渡期私鑰安全與合規**：古典憑證私鑰不寫入硬碟，搭配傳輸層混合 PQC 防 HNDL；零硬體成本完成架構驗證並對接實體 HSM 採購與 DR 流程。 |
 | **5** | **零人工干預的自動化憑證輪替與混合防護**<br>（微服務與短效期憑證大量派送） | 把 PKI 私鑰保護、ACME 自動簽發與 Web 批次派送串成自動化閉環 | **組合 A（混合防護自動化流程）**：<br>`openbao` Snap（MPL-2.0，或 Canonical `vault` Snap / BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）混合 TLS 1.3 ＋ `ansible`（`Universe`）批次派送<br>（對應指南：`06`、`07`） | **自動化因應短效憑證維運**：面對 47 天短效期趨勢，達成 **Zero-Touch（零人工干預）** 自動續約、批次換證與混合防側錄上線，同時釐清 Snap 維護與授權邊界。 |
 | **6** | **純後量子 PKI 與 CRL 膨脹驗證**<br>（提前準備 2031 年 DSA 數位簽章遷移） | 在隔離環境以零第三方依賴建置純後量子 CA 信任鏈，實測體積膨脹衝擊 | **組合 B（純後量子 PKI 預演）**：<br>Ubuntu 26.04 原生 `openssl` 3.5+（`Main`）自建純 `ML-DSA-65 / 87` 雙層 CA ＋ CRL / OCSP 體積膨脹實測（註：無 ACME/REST 介面；企業參考 `dogtag-pki` `Universe`）<br>（對應指南：`08`） | **提前驗證 2031 換證衝擊**：零第三方套件量化純 `ML-DSA` 憑證鏈與 CRL/OCSP 膨脹對頻寬及老舊設備的影響，規劃雙軌過渡策略。 |
@@ -218,8 +218,8 @@ openssl list -kem-algorithms | grep -E "MLKEM|ML-KEM|ml-kem"
 
 - **客戶使用情境**：客戶現有大量生產主機運行於 **Ubuntu 24.04 LTS**（內建 OpenSSL 3.0.x，尚未原生支援 FIPS 203/204），短期內因業務驗證週期無法升版至 26.04 LTS，且該環境**不屬於嚴格 FIPS 140-3 法規強制管轄範圍**。
 - **解決方向**：**實務上優先改用 Ubuntu 26.04 `nginx`（`Main`）當反向代理進行 PQC TLS 卸載**，避免在生產環境維護自行編譯的密碼學外掛；僅在確認屬非 FIPS 環境且無法加設前端反代時，才於第 `05` 篇評估 **Open Quantum Safe（OQS）** 過渡外掛的編譯可行性與維護風險。
-- **實際方法與技術組合**：於 LXD 建置 Ubuntu 24.04 LTS 對照環境（指南 `01`），針對 `Universe` 倉庫的 `liboqs` 與無官方 `.deb`、須從原始碼第三方編譯的 `oqs-provider` 進行動態掛載至 OpenSSL 3.0 `openssl.cnf`（Dynamic Provider）的實驗驗證，並對照 OpenSSH 早期草案 `sntrup761` 與 26.04 正式標準 `mlkem768x25519`（指南 `05`）。
-- **最後效果**：為無法立即搬遷的非 FIPS 24.04 系統評估可控的過渡做法；更重要的是釐清 `oqs-provider` 無官方 `.deb` 套件維護與 FIPS 140-3 禁用的紅線，引導架構優先選擇「前端 26.04 `nginx` 反代卸載」。
+- **實際方法與技術組合**：於 LXD 建置 Ubuntu 24.04 LTS 對照環境（指南 `01`），查證 24.04 官方倉庫（含 `Universe`）並未收錄 `liboqs-dev` 與 `oqs-provider`，因此改從上游原始碼編譯兩者，並透過獨立 `OPENSSL_CONF` 動態掛載至 OpenSSL 3.0（Dynamic Provider）進行實驗驗證，同時對照 OpenSSH 早期草案 `sntrup761` 與 26.04 正式標準 `mlkem768x25519`（指南 `05`）。
+- **最後效果**：為無法立即搬遷的非 FIPS 24.04 系統評估可控的過渡做法；更重要的是釐清 `liboqs` 與 `oqs-provider` 皆無官方 `.deb` 套件維護與 FIPS 140-3 禁用的紅線，引導架構優先選擇「前端 26.04 `nginx` 反代卸載」。
 
 ---
 
@@ -288,7 +288,7 @@ lxc restore pqc-lab snap-clean
 | **`02`** | ★☆☆ 基礎 | `02_CBOM_CRYPTOGRAPHIC_INVENTORY_GUIDE.md` | 情境 1（前置盤點） | **CBOM 盤點**：`testssl.sh`（`Universe`）＋ `nmap`（`Universe`）掃描網路端點；`openssl` / `dpkg-query` / `ldd` / `python3-cryptography`（`Main`）盤點本機與 Go/Java/Node/容器 | 規劃中 |
 | **`03`** | ★★☆ 基礎/中階 | `03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md` | 情境 2（新部署原生防護） | **Ubuntu 26.04 LTS（`Main`）** 原生 OpenSSL 3.5+ / OpenSSH / Nginx 設定，含 Level 3 與 CNSA 2.0 Level 5 參數對照 | 規劃中 |
 | **`04`** | ★★☆ 中階 | `04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md` | 情境 2（排雷與卸載） | 網路 **MTU 1400–1500** 握手分段風險、Go/Java/Python/Docker 相容性、CPS 效能壓測與 26.04 `nginx`（`Main`）反代卸載 | 規劃中 |
-| **`05`** | ★★☆ 中/進階 | `05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md` | 情境 3（24.04 非 FIPS 過渡） | **Ubuntu 24.04 LTS** `liboqs`（`Universe`）＋ 自行編譯 `oqs-provider` 驗證、`sntrup761` 對照與禁用風險（實務優先改用 26.04 反代卸載） | 規劃中 |
+| **`05`** | ★★☆ 中/進階 | `05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md` | 情境 3（24.04 非 FIPS 過渡） | **Ubuntu 24.04 LTS** 查證官方倉庫未收錄 `liboqs-dev`/`oqs-provider`、隔離編譯 `liboqs` ＋ `oqs-provider` 驗證、`sntrup761` 對照與禁用風險（實務優先改用 26.04 反代卸載） | 規劃中 |
 | **`06`** | ★★★ 進階 | `06_PKCS11_HSM_PRIVATE_KEY_PROTECTION.md` | 情境 4、情境 5（私鑰基底） | **`softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）** 保護古典私鑰不落地 ＋ 混合傳輸（註：尚未支援 PKCS#11 3.2 `ML-DSA`）＋ DR | 規劃中 |
 | **`07`** | ★★★ 進階 | `07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md` | 情境 5（組合 A 自動化流程） | **組合 A**：`openbao` Snap（MPL-2.0）／Canonical `vault` Snap（BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）＋ `ansible`（`Universe`） | 規劃中 |
 | **`08`** | ★★★ 專家/前瞻 | `08_COMBO_B_PURE_MLDSA_PKI_AND_CRL_LAB.md` | 情境 6（組合 B 前瞻 PKI） | **組合 B**：26.04 原生 **`openssl` 3.5+（`Main`）** 純 `ML-DSA-65 / 87` 雙層 CA 與 CRL/OCSP 體積實測（無 ACME/REST 介面；參考 `dogtag-pki` `Universe`） | 規劃中 |
