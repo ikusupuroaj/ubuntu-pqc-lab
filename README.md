@@ -42,13 +42,13 @@
 | [`02_CBOM_CRYPTOGRAPHIC_INVENTORY_GUIDE.md`](02_CBOM_CRYPTOGRAPHIC_INVENTORY_GUIDE.md) | 實戰指南（基礎） | CBOM 盤點：`testssl.sh` / `nmap`（`Universe`）掃描網路端點，`openssl` / `dpkg-query` / `ldd` / `python3-cryptography`（`Main`）盤點本機與 Go/Java/Node/容器，對齊 OMB M-26-15 | `已實測通過（2026-12-12）` |
 | [`scripts/02_cbom_scan.py`](scripts/02_cbom_scan.py) | 自動化檢測腳本 | Python 3 標準函式庫撰寫之雙層 CBOM 盤點腳本（整合 OS/OpenSSL、`dpkg-query`、`ldd`、憑證/SSH 金鑰與 `ss`/`nmap`/`testssl` 端點探測），產出 `/tmp/cbom_report.json` | `已實測通過（24.04 & 26.04）` |
 | [`03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md`](03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md) | 實戰指南（基礎/中階） | Ubuntu 26.04 LTS（`Main`）原生 OpenSSL 3.5+ / OpenSSH / Nginx，含 NIST Level 3 vs CNSA 2.0 Level 5 參數對照 | `已實測通過（2026-12-12）` |
-| `04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md` | 實戰指南（中階） | 網路 MTU 1400–1500 分段風險、Go/Java/Python/Docker 相容性、CPS 效能壓測與 26.04 `nginx`（`Main`）反代卸載 | `規劃中` |
+| [`04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md`](04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md) | 實戰指南（中階） | 網路 MTU 1400–1500 分段風險、Go/Java/Python/Docker 相容性、CPS 效能壓測與 26.04 `nginx`（`Main`）反代卸載 | `已實測通過（2026-12-12）` |
 | `05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md` | 實戰指南（中/進階） | Ubuntu 24.04 LTS `liboqs`（`Universe`）＋ 自行編譯 `oqs-provider` 驗證、`sntrup761` 對照與非 FIPS 禁用風險（實務優先改用 26.04 反代卸載） | `規劃中` |
 | `06_PKCS11_HSM_PRIVATE_KEY_PROTECTION.md` | 實戰指南（進階） | `softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）保護古典私鑰不落地 ＋ 混合傳輸（註：尚未支援 PKCS#11 3.2 `ML-DSA`）與實體 HSM / DR 規劃 | `規劃中` |
 | `07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md` | 實戰指南（進階） | 組合 A：`openbao` Snap（MPL-2.0）／Canonical `vault` Snap（BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）＋ `ansible`（`Universe`）自動輪替閉環 | `規劃中` |
 | `08_COMBO_B_PURE_MLDSA_PKI_AND_CRL_LAB.md` | 實戰指南（專家/前瞻） | 組合 B：Ubuntu 26.04 原生 `openssl` 3.5+（`Main`）自建純 `ML-DSA-65 / 87` 雙層 CA 與 CRL/OCSP 體積實測（無 ACME/REST 介面；參考 `dogtag-pki` `Universe`） | `規劃中` |
 
-> **嚴格完成度準據**：目前已實測覆蓋 **`3 / 8`（`37.5%`）**（指南 `01`、`02`、`03` 已完成 `demo-ubuntu` LXD 雙容器實機日誌歸檔）。其餘 `04 ~ 08` 指南將於後續產出實測驗證腳本與使用者實機終端回傳日誌並回填後方計入實測覆蓋。
+> **嚴格完成度準據**：目前已實測覆蓋 **`4 / 8`（`50.0%`）**（指南 `01` ~ `04` 已完成 `demo-ubuntu` LXD 容器實機日誌歸檔，待回填為 `05 ~ 08`）。其餘 `05 ~ 08` 指南將於後續產出實測驗證腳本與使用者實機終端回傳日誌並回填後方計入實測覆蓋。
 
 ---
 
