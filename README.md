@@ -45,10 +45,10 @@
 | [`04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md`](04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md) | 實戰指南（中階） | 網路 MTU 1400–1500 分段風險、Go/Java/Python/Docker 相容性、CPS 效能壓測與 26.04 `nginx`（`Main`）反代卸載 | `已實測通過（2026-12-12）` |
 | [`05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md`](05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md) | 實戰指南（中/進階） | Ubuntu 24.04 LTS 查證官方倉庫未收錄 `liboqs-dev`/`oqs-provider`、隔離編譯 `liboqs` ＋ `oqs-provider` 驗證、`sntrup761` 對照與非 FIPS 禁用風險（實務優先改用 26.04 反代卸載） | `已實測通過（2026-12-12）` |
 | [`06_PKCS11_HSM_PRIVATE_KEY_PROTECTION.md`](06_PKCS11_HSM_PRIVATE_KEY_PROTECTION.md) | 實戰指南（進階） | `softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）保護古典私鑰不落地 ＋ 混合傳輸（註：尚未支援 PKCS#11 3.2 `ML-DSA`）與實體 HSM / DR 規劃 | `已實測通過（2026-12-13，含潔淨室盲測）` |
-| `07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md` | 實戰指南（進階） | 組合 A：`openbao` Snap（MPL-2.0）／Canonical `vault` Snap（BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）＋ `ansible`（`Universe`）自動輪替閉環 | `規劃中` |
+| [`07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md`](07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md) | 實戰指南（進階） | 組合 A：`openbao` Snap（MPL-2.0）／Canonical `vault` Snap（BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）＋ `ansible`（`Universe`）自動輪替閉環 | `已實測通過（2026-12-13，含潔淨室盲測）` |
 | `08_COMBO_B_PURE_MLDSA_PKI_AND_CRL_LAB.md` | 實戰指南（專家/前瞻） | 組合 B：Ubuntu 26.04 原生 `openssl` 3.5+（`Main`）自建純 `ML-DSA-65 / 87` 雙層 CA 與 CRL/OCSP 體積實測（無 ACME/REST 介面；參考 `dogtag-pki` `Universe`） | `規劃中` |
 
-> **嚴格完成度準據**：目前已實測覆蓋 **`6 / 8`（`75.0%`）**（指南 `01` ~ `06` 已完成 `demo-ubuntu` LXD 容器實機日誌歸檔與潔淨室盲測，待回填為 `07 ~ 08`）。其餘 `07 ~ 08` 指南將於後續產出實測驗證腳本與使用者實機終端回傳日誌並回填後方計入實測覆蓋。
+> **嚴格完成度準據**：目前已實測覆蓋 **`7 / 8`（`87.5%`）**（指南 `01` ~ `07` 已完成 `demo-ubuntu` LXD 容器實機日誌歸檔與潔淨室盲測，待回填為 `08`）。其餘 `08` 指南將於後續產出實測驗證腳本與使用者實機終端回傳日誌並回填後方計入實測覆蓋。
 
 ---
 
