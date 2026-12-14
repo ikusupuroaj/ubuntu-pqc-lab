@@ -181,7 +181,7 @@ openssl list -kem-algorithms | grep -E "MLKEM|ML-KEM|ml-kem"
 | **3** | **舊版 Ubuntu 24.04 過渡期延壽防護**<br>（非 FIPS 環境下既有業務暫無法升版） | 實務優先改用 26.04 `nginx` 反代卸載；僅非 FIPS 且無法設反代時評估 OQS 外掛 | **Ubuntu 24.04 OQS 過渡評估（非 FIPS 限定）**：<br>`liboqs` ＋ `oqs-provider`（24.04 官方倉庫含 `Universe` 皆未收錄，兩者皆須從上游原始碼編譯）動態掛載驗證 ＋ OpenSSH `sntrup761` 對照與禁用風險說明<br>（對應指南：`01`、`05`） | **畫清過渡邊界並控管風險**：在確認非 FIPS 合規前提下完成可行性驗證，並明確對照「編譯維護風險」與「改採 26.04 反代卸載」的架構取捨。 |
 | **4** | **高機敏環境「私鑰不落地」與 DR 保護**<br>（金融、電信、政府與核心憑證中心） | 將古典簽章私鑰抽離檔案系統，統一由 PKCS#11 介面託管並搭配混合傳輸 | **PKCS#11 HSM 模擬與災難復原規劃**：<br>以 `softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）驗證**古典 RSA/ECDSA 私鑰不落地**，對照實體 HSM 差異與 DR（註：`softhsm2` 尚未支援 PKCS#11 3.2 `ML-DSA`）<br>（對應指南：`06`） | **滿足過渡期私鑰安全與合規**：古典憑證私鑰不寫入硬碟，搭配傳輸層混合 PQC 防 HNDL；零硬體成本完成架構驗證並對接實體 HSM 採購與 DR 流程。 |
 | **5** | **零人工干預的自動化憑證輪替與混合防護**<br>（微服務與短效期憑證大量派送） | 把 PKI 私鑰保護、ACME 自動簽發與 Web 批次派送串成自動化閉環 | **組合 A（混合防護自動化流程）**：<br>`openbao` Snap（MPL-2.0，或 Canonical `vault` Snap / BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）混合 TLS 1.3 ＋ `ansible`（`Universe`）批次派送<br>（對應指南：`06`、`07`） | **自動化因應短效憑證維運**：面對 47 天短效期趨勢，達成 **Zero-Touch（零人工干預）** 自動續約、批次換證與混合防側錄上線，同時釐清 Snap 維護與授權邊界。 |
-| **6** | **純後量子 PKI 與 CRL 膨脹驗證**<br>（提前準備 2031 年 DSA 數位簽章遷移） | 在隔離環境以零第三方依賴建置純後量子 CA 信任鏈，實測體積膨脹衝擊 | **組合 B（純後量子 PKI 預演）**：<br>Ubuntu 26.04 原生 `openssl` 3.5+（`Main`）自建純 `ML-DSA-65 / 87` 雙層 CA ＋ CRL / OCSP 體積膨脹實測（註：無 ACME/REST 介面；企業參考 `dogtag-pki` `Universe`）<br>（對應指南：`08`） | **提前驗證 2031 換證衝擊**：零第三方套件量化純 `ML-DSA` 憑證鏈與 CRL/OCSP 膨脹對頻寬及老舊設備的影響，規劃雙軌過渡策略。 |
+| **6** | **純後量子 PKI 與 CRL 膨脹驗證**<br>（提前準備 2031 年 DSA 數位簽章遷移） | 在隔離環境以零第三方依賴建置純後量子 CA 信任鏈，實測體積膨脹衝擊 | **組合 B（純後量子 PKI 預演）**：<br>Ubuntu 26.04 原生 `openssl` 3.5+（`Main`）自建純 `ML-DSA-65 / 87` 雙層 CA ＋ CRL / OCSP 體積膨脹實測（註：無 ACME/REST 介面；`dogtag-pki` 已未收錄於 Ubuntu 26.04 官方倉庫（含 `Universe`），僅作為企業級 PKI 架構參考；Ubuntu 26.04 自動化內網 PKI 請採組合 A（`openbao` Snap））<br>（對應指南：`08`） | **提前驗證 2031 換證衝擊**：零第三方套件量化純 `ML-DSA` 憑證鏈與 CRL/OCSP 膨脹對頻寬及老舊設備的影響，規劃雙軌過渡策略。 |
 
 ---
 
@@ -253,7 +253,7 @@ openssl list -kem-algorithms | grep -E "MLKEM|ML-KEM|ml-kem"
 
 - **客戶使用情境**：法規明定 **2031 年底前須全面完成數位簽章（DSA）遷移**。大型組織需要提前測試：當企業內部 PKI 全部換成純後量子 **ML-DSA（FIPS 204）** 時，除了憑證本身變大，**CRL（憑證撤銷清冊）** 與 **OCSP** 回應體積膨脹會不會癱瘓現有用戶端與內網頻寬？該如何設計雙軌過渡？
 - **解決方向**：採用「**組合 B（Pure PQC PKI Validation）**」，以零第三方依賴建置純後量子 CA 雙層信任鏈沙盒，實測憑證鏈與 CRL/OCSP 膨脹效應並規劃雙軌過渡策略。
-- **實際方法與技術組合**：於 LXD 沙盒直接使用 Ubuntu 26.04 原生 **`openssl` 3.5+（`Main`）**，建立純 **`ML-DSA-65` / `ML-DSA-87`**（FIPS 204）Root CA 與 Issuing CA 雙層信任鏈，實測大規模撤銷後的 **CRL / OCSP 體積膨脹數據**，並演練「傳統 RSA/ECDSA 與純 ML-DSA 雙軌並行」之過渡期簽發策略（指南 `08`；若需評估完整企業 PKI 平台，`Universe` 倉庫另有 **`dogtag-pki`** 可供參考）。
+- **實際方法與技術組合**：於 LXD 沙盒直接使用 Ubuntu 26.04 原生 **`openssl` 3.5+（`Main`）**，建立純 **`ML-DSA-65` / `ML-DSA-87`**（FIPS 204）Root CA 與 Issuing CA 雙層信任鏈，實測大規模撤銷後的 **CRL / OCSP 體積膨脹數據**，並演練「傳統 RSA/ECDSA 與純 ML-DSA 雙軌並行」之過渡期簽發策略（指南 `08`；註：**`dogtag-pki`** 已未收錄於 Ubuntu 26.04 官方倉庫（含 `Universe`），僅作為企業級 PKI 架構參考；Ubuntu 26.04 自動化內網 PKI 請採組合 A（`openbao` Snap））。
   > **實驗限制誠實說明**：使用原生 `openssl ca` / `openssl ocsp`（`Main`）可達成零第三方依賴與精確的體積膨脹基準測試，但**它屬於 CLI 級工具，缺少企業級 PKI 的 ACME / REST 自動化介面、審批工作流與 HA 資料庫後端**；因此本篇定位為「演算法相容與 CRL/OCSP 頻寬衝擊實測」，不可直接取代生產環境的企業級 CA 系統。
 - **最後效果**：在影響生產環境前，零第三方風險量化純 `ML-DSA` PKI 對網路頻寬與異質用戶端的真實衝擊，產出可執行之 2031 雙軌遷移藍圖。
 
@@ -291,7 +291,7 @@ lxc restore pqc-lab snap-clean
 | **`05`** | ★★☆ 中/進階 | `05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md` | 情境 3（24.04 非 FIPS 過渡） | **Ubuntu 24.04 LTS** 查證官方倉庫未收錄 `liboqs-dev`/`oqs-provider`、隔離編譯 `liboqs` ＋ `oqs-provider` 驗證、`sntrup761` 對照與禁用風險（實務優先改用 26.04 反代卸載） | 規劃中 |
 | **`06`** | ★★★ 進階 | `06_PKCS11_HSM_PRIVATE_KEY_PROTECTION.md` | 情境 4、情境 5（私鑰基底） | **`softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）** 保護古典私鑰不落地 ＋ 混合傳輸（註：尚未支援 PKCS#11 3.2 `ML-DSA`）＋ DR | 規劃中 |
 | **`07`** | ★★★ 進階 | `07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md` | 情境 5（組合 A 自動化流程） | **組合 A**：`openbao` Snap（MPL-2.0）／Canonical `vault` Snap（BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）＋ `ansible`（`Universe`） | 規劃中 |
-| **`08`** | ★★★ 專家/前瞻 | `08_COMBO_B_PURE_MLDSA_PKI_AND_CRL_LAB.md` | 情境 6（組合 B 前瞻 PKI） | **組合 B**：26.04 原生 **`openssl` 3.5+（`Main`）** 純 `ML-DSA-65 / 87` 雙層 CA 與 CRL/OCSP 體積實測（無 ACME/REST 介面；參考 `dogtag-pki` `Universe`） | 規劃中 |
+| **`08`** | ★★★ 專家/前瞻 | `08_COMBO_B_PURE_MLDSA_PKI_AND_CRL_LAB.md` | 情境 6（組合 B 前瞻 PKI） | **組合 B**：26.04 原生 **`openssl` 3.5+（`Main`）** 純 `ML-DSA-65 / 87` 雙層 CA 與 CRL/OCSP 體積實測（無 ACME/REST 介面；`dogtag-pki` 已未收錄於 Ubuntu 26.04 官方倉庫（含 `Universe`），僅作為企業級 PKI 架構參考；Ubuntu 26.04 自動化內網 PKI 請採組合 A（`openbao` Snap）） | 規劃中 |
 
 > [!NOTE]
 > **實測覆蓋率說明**：上述 `01 ~ 08` 目前為架構規劃與指南藍圖。依據本目錄 [`README.md`](README.md) 之嚴格完成度準據，唯有當各篇指南完成並附上實際終端機執行輸出與驗證日誌後，方會計入本模組的實測覆蓋率。
@@ -318,7 +318,7 @@ lxc restore pqc-lab snap-clean
 ### 5.3 長期（12 – 24+ 個月）：純後量子雙軌 PKI 與十年合規保證
 - **對應指南**：`08` 並結合 **Ubuntu Pro（FIPS 140-3 + 10–12 年 ESM）**
 - **行動重點**：
-  1. **預演組合 B 純後量子信任鏈與雙軌過渡（`08`）**：透過 Ubuntu 26.04 原生 **`openssl` 3.5+（`Main`）** 在沙盒中實測純 `ML-DSA-65 / 87`（FIPS 204）雙層 CA 憑證與 CRL / OCSP 體積膨脹衝擊，建立「傳統＋純量子」雙軌過渡機制（企業級 PKI 自動化可參考 `Universe` 之 `dogtag-pki`），為 **2031 數位簽章全面遷移** 排除技術障礙。
+  1. **預演組合 B 純後量子信任鏈與雙軌過渡（`08`）**：透過 Ubuntu 26.04 原生 **`openssl` 3.5+（`Main`）** 在沙盒中實測純 `ML-DSA-65 / 87`（FIPS 204）雙層 CA 憑證與 CRL / OCSP 體積膨脹衝擊，建立「傳統＋純量子」雙軌過渡機制（註：`dogtag-pki` 已未收錄於 Ubuntu 26.04 官方倉庫（含 `Universe`），僅作為企業級 PKI 架構參考；Ubuntu 26.04 自動化內網 PKI 請採組合 A（`openbao` Snap）），為 **2031 數位簽章全面遷移** 排除技術障礙。
   2. **銜接 Ubuntu Pro FIPS 認證與長期維運**：追蹤 Ubuntu Pro FIPS 140-3 認證密碼模組的正式釋出時程（考量 6–18 個月 CMVP 時程差），將生產機群納管於 **Ubuntu Pro** 取得長達 10–12 年的 ESM 延伸安全維護。
 
 ---
