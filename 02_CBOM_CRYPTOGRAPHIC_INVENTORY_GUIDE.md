@@ -63,7 +63,7 @@ flowchart TB
 
 ```bash
 # 查看 pqc-2404 與 pqc-2604 的運行狀態與快照數量
-lxc list
+lxc list pqc-
 ```
 
 如果兩座容器在上次實驗結束後已經停止（狀態為 `STOPPED`），先將它們啟動起來：
@@ -77,7 +77,7 @@ lxc start pqc-2404 pqc-2604
 
 ```bash
 # 確認兩座容器的 clean-base 快照存在且 IPv4 位址就緒
-lxc list
+lxc list pqc-
 lxc info pqc-2404 | grep -A 5 "Snapshots:"
 lxc info pqc-2604 | grep -A 5 "Snapshots:"
 ```
@@ -95,7 +95,7 @@ lxc info pqc-2604 | grep -A 5 "Snapshots:"
 ```bash
 # 查詢 pqc-2604 內已安裝的密碼學、服務與語言執行環境套件版本
 lxc exec pqc-2604 -- dpkg-query -W -f='${Package}\t${Version}\t${db:Status-Abbrev}\n' \
-  'openssl' 'libssl*' 'openssh-*' 'nginx*' 'python3-cryptography' 'golang-*' 'openjdk-*' 'docker.io' 'softhsm2' 2>/dev/null | grep -E '\tii'
+  'openssl' 'libssl*' 'openssh-*' 'nginx*' 'python3-cryptography' 'golang-*' 'openjdk-*' 'docker.io' 'softhsm2' 2>/dev/null | awk '$3 == "ii"'
 ```
 
 你也可以在 `pqc-2404` 執行相同指令對照版本差異，會清楚看到 `libssl3t64`（24.04 為 `3.0.x` vs 26.04 為 `3.5.x`）與 `openssh-server` 的版本落差。
@@ -288,17 +288,19 @@ lxc restore pqc-2404 clean-base
 lxc restore pqc-2604 clean-base
 ```
 
-接著可選擇將兩座測試容器停止，釋放 Ubuntu Desktop 的記憶體與 CPU 資源，並以 `lxc list` 確認快照與停止狀態：
+接著可選擇將兩座測試容器停止，釋放 Ubuntu Desktop 的記憶體與 CPU 資源，並以 `lxc list pqc-` 確認快照與停止狀態：
 
 ```bash
 # 停止容器並確認狀態與 clean-base 快照維持完整
 lxc stop pqc-2404 pqc-2604
-lxc list
+lxc list pqc-
 ```
 
 ---
 
 ## 7. 實機驗證日誌歸檔區
+
+> **2026-12-14 潔淨室盲測更新**：已將第 3.1 節 `dpkg-query` 過濾指令修正為 `awk '$3 == "ii"'`，並由全新獨立子代理自 GitHub Raw URL 直接下載 `scripts/02_cbom_scan.py` 完成從零潔淨室盲測一次通過（`pqc-2404` 與 `pqc-2604` 測後已透過 `lxc delete --force` 清空）。
 
 > [!NOTE]
 > **實測狀態：已實測通過（2026-12-12）**  

@@ -103,7 +103,7 @@ Ubuntu 與業界採用的後量子標準，對應 NIST 發布的三項正式規�
 | 合規等級與適用場景 | 通道金鑰交換（KEM / TLS） | 數位簽章（DSA / PKI） | 架構選型重點 |
 | :--- | :--- | :--- | :--- |
 | **一般商業／聯邦民用主流**<br>（**NIST Level 3**，192-bit 對應強度） | **`X25519MLKEM768`**（混合）<br>OpenSSH：`mlkem768x25519` | **`ML-DSA-65`** | **兼顧效能與相容性**。目前瀏覽器（Chrome/Edge/Firefox）、Nginx 與 OpenSSL 3.5+ 預設採用的規格。 |
-| **NSA CNSA 2.0 最高等級**<br>（**NIST Level 5**，256-bit 對應強度） | **`ML-KEM-1024`**（純後量子或高強度組合） | **`ML-DSA-87`**<br>（或極端保守場景選用 `SLH-DSA`） | **國防、情報與超高機敏專網強制規格**。金鑰與簽章體積更大、CPU 消耗更高，須針對應用與中介設備進行嚴格壓測。 |
+| **NSA CNSA 2.0 最高等級**<br>（**NIST Level 5**，256-bit 對應強度） | **`SecP384r1MLKEM1024`**（TLS 混合 Level 5）<br>**`MLKEM1024`**（OpenSSL 純後量子 Level 5，無連字號） | **`ML-DSA-87`**<br>（或極端保守場景選用 `SLH-DSA`） | **國防、情報與超高機敏專網強制規格**。金鑰與簽章體積更大、CPU 消耗更高，須針對應用與中介設備進行嚴格壓測。 |
 
 > **白話一句話**：**Hybrid Key Exchange（混合金鑰交換，如 `X25519MLKEM768`）** 就像**在同一扇門上同時裝「傳統機械鎖（`X25519`）」與「量子鎖（`ML-KEM-768`）」**。攻擊者必須同時打開兩把鎖才能竊取資料，既保留舊系統相容性，也將安全性拉高到兩者之中較強的一方。
 
@@ -148,7 +148,7 @@ openssl list -kem-algorithms | grep -E "MLKEM|ML-KEM|ml-kem"
 | 成本類別 | 主要支出項目 | 企業架構緩解策略 |
 | :--- | :--- | :--- |
 | **CapEx（資本支出）** | **舊型實體 HSM 汰換或韌體升級**：不支援 `ML-KEM` / `ML-DSA` 的傳統硬體安全模組須進行汰換或購買原廠高階韌體授權。 | 先以 LXD ＋ **`softhsm2`（`Universe`）／`pkcs11-provider`（`Universe`）／`p11-kit`（`Main`）**（指南 `06`）驗證 PKCS#11 古典私鑰託管與混合傳輸架構，再分批採購支援 PQC 的新一代實體 HSM。 |
-| **OpEx（維運支出）** | **運算與頻寬資源上升**：PQC 演算法（特別是 Level 5 `ML-KEM-1024` / `ML-DSA-87`）會增加 CPU 運算負載與 TLS 握手頻寬消耗。 | 透過指南 `04` 進行 CPS 效能基準測試，估算邊界 Reverse Proxy 需要擴充的節點數。 |
+| **OpEx（維運支出）** | **運算與頻寬資源上升**：PQC 演算法（特別是 Level 5 混合 `SecP384r1MLKEM1024`／純後量子 `MLKEM1024` 與 `ML-DSA-87`）會增加 CPU 運算負載與 TLS 握手頻寬消耗。 | 透過指南 `04` 進行 CPS 效能基準測試，估算邊界 Reverse Proxy 需要擴充的節點數。 |
 | **憑證管理費用** | **短效憑證與自動化維運成本**：業界朝向 47 天超短效期憑證演進，加上雙軌憑證數量倍增，若無自動化機制將導致高昂人力與商業 CA 費用。 | 內部與微服務導入 **組合 A（`openbao` / `vault` Snap ＋ `certbot` ACME 自動輪替，指南 `07`）**，大幅減少人工換證作業與費用。 |
 
 ### 2.3 RACI 跨部門權責矩陣
@@ -180,7 +180,7 @@ openssl list -kem-algorithms | grep -E "MLKEM|ML-KEM|ml-kem"
 | **2** | **新部署與異質系統啟用抗量子防護**<br>（新上線 Web/API 與舊技術棧應用程式） | 採用原生支援 PQC 的最新 LTS 平台，並排除異質應用與網路中介設備相容風險 | **Ubuntu 26.04 原生堆疊 ＋ 網路／反代卸載**：<br>OpenSSL 3.5+（`Main`）＋ OpenSSH `mlkem768x25519`（`Main`）＋ `nginx` `X25519MLKEM768`（`Main`）反向代理卸載 ＋ MTU 1400–1500 排查<br>（對應指南：`03`、`04`） | **阻斷 HNDL 側錄**：依賴系統 `libssl` 的服務免改碼生效；Go/Java/Node.js/舊容器透過 26.04 Reverse Proxy 卸載，並提前排除中介設備斷線問題。 |
 | **3** | **舊版 Ubuntu 24.04 過渡期延壽防護**<br>（非 FIPS 環境下既有業務暫無法升版） | 實務優先改用 26.04 `nginx` 反代卸載；僅非 FIPS 且無法設反代時評估 OQS 外掛 | **Ubuntu 24.04 OQS 過渡評估（非 FIPS 限定）**：<br>`liboqs` ＋ `oqs-provider`（24.04 官方倉庫含 `Universe` 皆未收錄，兩者皆須從上游原始碼編譯）動態掛載驗證 ＋ OpenSSH `sntrup761` 對照與禁用風險說明<br>（對應指南：`01`、`05`） | **畫清過渡邊界並控管風險**：在確認非 FIPS 合規前提下完成可行性驗證，並明確對照「編譯維護風險」與「改採 26.04 反代卸載」的架構取捨。 |
 | **4** | **高機敏環境「私鑰不落地」與 DR 保護**<br>（金融、電信、政府與核心憑證中心） | 將古典簽章私鑰抽離檔案系統，統一由 PKCS#11 介面託管並搭配混合傳輸 | **PKCS#11 HSM 模擬與災難復原規劃**：<br>以 `softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）驗證**古典 RSA/ECDSA 私鑰不落地**，對照實體 HSM 差異與 DR（註：`softhsm2` 尚未支援 PKCS#11 3.2 `ML-DSA`）<br>（對應指南：`06`） | **滿足過渡期私鑰安全與合規**：古典憑證私鑰不寫入硬碟，搭配傳輸層混合 PQC 防 HNDL；零硬體成本完成架構驗證並對接實體 HSM 採購與 DR 流程。 |
-| **5** | **零人工干預的自動化憑證輪替與混合防護**<br>（微服務與短效期憑證大量派送） | 把 PKI 私鑰保護、ACME 自動簽發與 Web 批次派送串成自動化閉環 | **組合 A（混合防護自動化流程）**：<br>`openbao` Snap（MPL-2.0，或 Canonical `vault` Snap / BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）混合 TLS 1.3 ＋ `ansible`（`Universe`）批次派送<br>（對應指南：`06`、`07`） | **自動化因應短效憑證維運**：面對 47 天短效期趨勢，達成 **Zero-Touch（零人工干預）** 自動續約、批次換證與混合防側錄上線，同時釐清 Snap 維護與授權邊界。 |
+| **5** | **零人工干預的自動化憑證輪替與混合防護**<br>（微服務與短效期憑證大量派送） | 把 PKI 私鑰保護、ACME 自動簽發與 Web 批次派送串成自動化閉環 | **組合 A（混合防護自動化流程）**：<br>`openbao` Snap（MPL-2.0，或 Canonical `vault` Snap / BUSL-1.1 (BSL 1.1)）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）混合 TLS 1.3 ＋ `ansible`（`Universe`）批次派送<br>（對應指南：`06`、`07`） | **自動化因應短效憑證維運**：面對 47 天短效期趨勢，達成 **Zero-Touch（零人工干預）** 自動續約、批次換證與混合防側錄上線，同時釐清 Snap 維護與授權邊界。 |
 | **6** | **純後量子 PKI 與 CRL 膨脹驗證**<br>（提前準備 2031 年 DSA 數位簽章遷移） | 在隔離環境以零第三方依賴建置純後量子 CA 信任鏈，實測體積膨脹衝擊 | **組合 B（純後量子 PKI 預演）**：<br>Ubuntu 26.04 原生 `openssl` 3.5+（`Main`）自建純 `ML-DSA-65 / 87` 雙層 CA ＋ CRL / OCSP 體積膨脹實測（註：無 ACME/REST 介面；`dogtag-pki` 已未收錄於 Ubuntu 26.04 官方倉庫（含 `Universe`），僅作為企業級 PKI 架構參考；Ubuntu 26.04 自動化內網 PKI 請採組合 A（`openbao` Snap））<br>（對應指南：`08`） | **提前驗證 2031 換證衝擊**：零第三方套件量化純 `ML-DSA` 憑證鏈與 CRL/OCSP 膨脹對頻寬及老舊設備的影響，規劃雙軌過渡策略。 |
 
 ---
@@ -203,11 +203,11 @@ openssl list -kem-algorithms | grep -E "MLKEM|ML-KEM|ml-kem"
 
 - **客戶使用情境**：企業即將部署全新的對外網站、API 閘道或維運跳板機，同時現場還有無法立即改寫加密庫的 Go / Java / Node.js 服務，希望以最小代價達成抗 HNDL 防護，並確保不會被前端 WAF 或負載平衡器擋掉連線。
 - **解決方向**：以原生支援 FIPS 203/204 的 **Ubuntu 26.04 LTS** 作為標準平台（指南 `03`），針對依賴系統 `libssl` 的服務直接啟用原生防護；對異質技術棧服務則以 **Ubuntu 26.04 Reverse Proxy（反向代理）卸載**，並進行網路 MTU 與 CPS 壓測（指南 `04`）。
-- **實際方法與技術組合**：於 Ubuntu 26.04 LTS 驗證 **OpenSSL 3.5+**（對照 NIST Level 3 `X25519MLKEM768` / `ML-DSA-65` 與 CNSA 2.0 Level 5 `ML-KEM-1024` / `ML-DSA-87`）、**OpenSSH** `mlkem768x25519` 與 **Nginx** TLS 1.3 設定（指南 `03`）：
+- **實際方法與技術組合**：於 Ubuntu 26.04 LTS 驗證 **OpenSSL 3.5+**（對照 NIST Level 3 `X25519MLKEM768` / `ML-DSA-65` 與 CNSA 2.0 Level 5 混合 `SecP384r1MLKEM1024`／純後量子 `MLKEM1024` / `ML-DSA-87`）、**OpenSSH** `mlkem768x25519` 與 **Nginx** TLS 1.3 設定（指南 `03`）：
   ```nginx
-  # Nginx 強制啟用 TLS 1.3 與後量子混合金鑰交換群組（Level 3 X25519MLKEM768 優先）
+  # Nginx 強制啟用 TLS 1.3 與後量子混合金鑰交換群組（Level 3 X25519MLKEM768 優先，含 Level 5 SecP384r1MLKEM1024）
   ssl_protocols TLSv1.3;
-  ssl_ecdh_curve X25519MLKEM768:X25519:secp256r1;
+  ssl_ecdh_curve X25519MLKEM768:SecP384r1MLKEM1024:X25519:prime256v1;
   ```
   接著透過指南 `04` 實測大於 **1400–1500 bytes** 的握手封包分段行為、Go/Java/Python/Docker 相容性，以及 Nginx 反向代理卸載與 CPS 效能表現。
 - **最後效果**：系統 `libssl` 相依服務零改碼獲得保護；異質應用透過邊界反代卸載同步阻斷 HNDL 側錄，且提前排除了中介設備斷線與效能瓶頸。
@@ -243,7 +243,7 @@ openssl list -kem-algorithms | grep -E "MLKEM|ML-KEM|ml-kem"
 - **解決方向**：採用「**組合 A（Hybrid Protection + Auto-Rotation）**」，以 **`openbao` Snap（或 Canonical `vault` Snap）** 擔任私有 CA 核心，串接 `certbot` ACME 自動續約、`nginx` 混合 TLS 1.3 與 `ansible` 批次派送。
 - **實際方法與技術組合**：以 **`openbao` Snap**（或 **`vault` Snap**）架設支援 **ACME** 協定的企業私有憑證中心（並可對接指南 `06` 之 PKCS#11 介面保護根金鑰），搭配 **`certbot`（`Universe`）** 自動申請與續約憑證，驅動 **`nginx`（`Main`）** 維持 `X25519MLKEM768` 混合金鑰交換防護，並透過 **`ansible`（`Universe`）** 進行跨節點批次派送與熱重載（指南 `07`）。
   > **授權與 Snap 來源合規界線**：
-  > 1. **授權協議差異**：`openbao` 採用 **MPL-2.0** 純開源授權；而 `vault`（HashiCorp Vault）採用 **BSL 1.1（Business Source License）**，若企業有二次包裝或商業託管需求，法務須事先審查 BSL 限制。
+  > 1. **授權協議差異**：`openbao` 採用 **MPL-2.0** 純開源授權；而 `vault`（HashiCorp Vault）採用 **BUSL-1.1 (BSL 1.1)**（Business Source License），若企業有二次包裝或商業託管需求，法務須事先審查 BUSL-1.1 (BSL 1.1) 限制。
   > 2. **Snap 維護來源差異**：Snapcraft 上的套件並非皆由 Canonical 官方維護。部署前須以 `snap info` 查驗 `publisher`（區分 Canonical 官方發布帳號與上游／社群驗證維護者），以符合企業內部供應鏈安全與支援 SLA 規範。
 - **最後效果**：達成 **Zero-Touch（零人工干預）** 憑證生命週期管理，同時滿足「私鑰託管」、「短效憑證自動批次輪替」與「抗 HNDL 混合傳輸」三大需求。
 
@@ -284,17 +284,17 @@ lxc restore pqc-lab snap-clean
 
 | 編號 | 難度分級 | 建議檔名 | 對應客戶情境 | 核心技術棧與驗證目標 | 狀態 |
 | :---: | :---: | :--- | :--- | :--- | :---: |
-| **`01`** | ★☆☆ 入門 | `01_LXD_SANDBOX_AND_PQC_READINESS.md` | 情境 1、情境 3（共同基礎） | **Ubuntu Desktop + LXD** 沙盒建置、快照治理與 Ubuntu 24.04 / 26.04 OS PQC 就緒度基準檢測 | 規劃中 |
-| **`02`** | ★☆☆ 基礎 | `02_CBOM_CRYPTOGRAPHIC_INVENTORY_GUIDE.md` | 情境 1（前置盤點） | **CBOM 盤點**：`testssl.sh`（`Universe`）＋ `nmap`（`Universe`）掃描網路端點；`openssl` / `dpkg-query` / `ldd` / `python3-cryptography`（`Main`）盤點本機與 Go/Java/Node/容器 | 規劃中 |
-| **`03`** | ★★☆ 基礎/中階 | `03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md` | 情境 2（新部署原生防護） | **Ubuntu 26.04 LTS（`Main`）** 原生 OpenSSL 3.5+ / OpenSSH / Nginx 設定，含 Level 3 與 CNSA 2.0 Level 5 參數對照 | 規劃中 |
-| **`04`** | ★★☆ 中階 | `04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md` | 情境 2（排雷與卸載） | 網路 **MTU 1400–1500** 握手分段風險、Go/Java/Python/Docker 相容性、CPS 效能壓測與 26.04 `nginx`（`Main`）反代卸載 | 規劃中 |
-| **`05`** | ★★☆ 中/進階 | `05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md` | 情境 3（24.04 非 FIPS 過渡） | **Ubuntu 24.04 LTS** 查證官方倉庫未收錄 `liboqs-dev`/`oqs-provider`、隔離編譯 `liboqs` ＋ `oqs-provider` 驗證、`sntrup761` 對照與禁用風險（實務優先改用 26.04 反代卸載） | 規劃中 |
-| **`06`** | ★★★ 進階 | `06_PKCS11_HSM_PRIVATE_KEY_PROTECTION.md` | 情境 4、情境 5（私鑰基底） | **`softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）** 保護古典私鑰不落地 ＋ 混合傳輸（註：尚未支援 PKCS#11 3.2 `ML-DSA`）＋ DR | 規劃中 |
-| **`07`** | ★★★ 進階 | `07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md` | 情境 5（組合 A 自動化流程） | **組合 A**：`openbao` Snap（MPL-2.0）／Canonical `vault` Snap（BSL 1.1）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）＋ `ansible`（`Universe`） | 規劃中 |
-| **`08`** | ★★★ 專家/前瞻 | `08_COMBO_B_PURE_MLDSA_PKI_AND_CRL_LAB.md` | 情境 6（組合 B 前瞻 PKI） | **組合 B**：26.04 原生 **`openssl` 3.5+（`Main`）** 純 `ML-DSA-65 / 87` 雙層 CA 與 CRL/OCSP 體積實測（無 ACME/REST 介面；`dogtag-pki` 已未收錄於 Ubuntu 26.04 官方倉庫（含 `Universe`），僅作為企業級 PKI 架構參考；Ubuntu 26.04 自動化內網 PKI 請採組合 A（`openbao` Snap）） | 規劃中 |
+| **`01`** | ★☆☆ 入門 | [`01_LXD_SANDBOX_AND_PQC_READINESS.md`](01_LXD_SANDBOX_AND_PQC_READINESS.md) | 情境 1、情境 3（共同基礎） | **Ubuntu Desktop + LXD** 沙盒建置、快照治理與 Ubuntu 24.04 / 26.04 OS PQC 就緒度基準檢測 | 已實測通過（含潔淨室盲測） |
+| **`02`** | ★☆☆ 基礎 | [`02_CBOM_CRYPTOGRAPHIC_INVENTORY_GUIDE.md`](02_CBOM_CRYPTOGRAPHIC_INVENTORY_GUIDE.md) | 情境 1（前置盤點） | **CBOM 盤點**：`testssl.sh`（`Universe`）＋ `nmap`（`Universe`）掃描網路端點；`openssl` / `dpkg-query` / `ldd` / `python3-cryptography`（`Main`）盤點本機與 Go/Java/Node/容器 | 已實測通過（含潔淨室盲測） |
+| **`03`** | ★★☆ 基礎/中階 | [`03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md`](03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md) | 情境 2（新部署原生防護） | **Ubuntu 26.04 LTS（`Main`）** 原生 OpenSSL 3.5+ / OpenSSH / Nginx 設定，含 Level 3 與 CNSA 2.0 Level 5 參數對照 | 已實測通過（含潔淨室盲測） |
+| **`04`** | ★★☆ 中階 | [`04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md`](04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md) | 情境 2（排雷與卸載） | 網路 **MTU 1400–1500** 握手分段風險、Go/Java/Python/Docker 相容性、CPS 效能壓測與 26.04 `nginx`（`Main`）反代卸載 | 已實測通過（含潔淨室盲測） |
+| **`05`** | ★★☆ 中/進階 | [`05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md`](05_UBUNTU_2404_OQS_TRANSITION_GUIDE.md) | 情境 3（24.04 非 FIPS 過渡） | **Ubuntu 24.04 LTS** 查證官方倉庫未收錄 `liboqs-dev`/`oqs-provider`、隔離編譯 `liboqs` ＋ `oqs-provider` 驗證、`sntrup761` 對照與禁用風險（實務優先改用 26.04 反代卸載） | 已實測通過（含潔淨室盲測） |
+| **`06`** | ★★★ 進階 | [`06_PKCS11_HSM_PRIVATE_KEY_PROTECTION.md`](06_PKCS11_HSM_PRIVATE_KEY_PROTECTION.md) | 情境 4、情境 5（私鑰基底） | **`softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）** 保護古典私鑰不落地 ＋ 混合傳輸（註：尚未支援 PKCS#11 3.2 `ML-DSA`）＋ DR | 已實測通過（含潔淨室盲測） |
+| **`07`** | ★★★ 進階 | [`07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md`](07_COMBO_A_ACME_AUTO_ROTATION_HYBRID_TLS.md) | 情境 5（組合 A 自動化流程） | **組合 A**：`openbao` Snap（MPL-2.0）／Canonical `vault` Snap（BUSL-1.1 (BSL 1.1)）＋ `certbot`（`Universe`）＋ `nginx`（`Main`）＋ `ansible`（`Universe`） | 已實測通過（含潔淨室盲測） |
+| **`08`** | ★★★ 專家/前瞻 | [`08_COMBO_B_PURE_MLDSA_PKI_AND_CRL_LAB.md`](08_COMBO_B_PURE_MLDSA_PKI_AND_CRL_LAB.md) | 情境 6（組合 B 前瞻 PKI） | **組合 B**：26.04 原生 **`openssl` 3.5+（`Main`）** 純 `ML-DSA-65 / 87` 雙層 CA 與 CRL/OCSP 體積實測（無 ACME/REST 介面；`dogtag-pki` 已未收錄於 Ubuntu 26.04 官方倉庫（含 `Universe`），僅作為企業級 PKI 架構參考；Ubuntu 26.04 自動化內網 PKI 請採組合 A（`openbao` Snap）） | 已實測通過（含潔淨室盲測） |
 
 > [!NOTE]
-> **實測覆蓋率說明**：上述 `01 ~ 08` 目前為架構規劃與指南藍圖。依據本目錄 [`README.md`](README.md) 之嚴格完成度準據，唯有當各篇指南完成並附上實際終端機執行輸出與驗證日誌後，方會計入本模組的實測覆蓋率。
+> **實測覆蓋率說明**：上述 `01 ~ 08` 全數已完成實機驗證、潔淨室盲測與逐字終端輸出日誌歸檔（依據本目錄 [`README.md`](README.md) 之嚴格完成度準據，目前實測覆蓋率為 **`8 / 8`（`100.0%`）**）。
 
 ---
 
@@ -313,7 +313,7 @@ lxc restore pqc-lab snap-clean
 - **行動重點**：
   1. **新部署標準化為 Ubuntu 26.04 LTS 與反代卸載（`03`、`04`）**：新系統直接啟用原生 OpenSSH `mlkem768x25519` 與 Nginx `X25519MLKEM768`（Level 3 主流或視法規選用 CNSA 2.0 Level 5），舊技術棧服務透過 26.04 Reverse Proxy 卸載，並完成 Staging CPS 效能壓測，提前滿足 **2030 KEM** 要求。
   2. **核心私鑰託管與 DR 演練（`06`）**：透過 `softhsm2`（`Universe`）＋ `pkcs11-provider`（`Universe`）＋ `p11-kit`（`Main`）驗證古典憑證私鑰不落地與混合傳輸整合，並規劃支援 PQC 的新一代實體 HSM 採購（CapEx）與金鑰災難復原（DR）SOP。
-  3. **導入組合 A 自動化憑證輪替（`07`）**：以 **`openbao` Snap（MPL-2.0）或 Canonical `vault` Snap（BSL 1.1）** 搭配 `certbot`（`Universe`）、`nginx`（`Main`）與 `ansible`（`Universe`）串接自動續約與批次派送流程，因應短效期憑證趨勢。
+  3. **導入組合 A 自動化憑證輪替（`07`）**：以 **`openbao` Snap（MPL-2.0）或 Canonical `vault` Snap（BUSL-1.1 (BSL 1.1)）** 搭配 `certbot`（`Universe`）、`nginx`（`Main`）與 `ansible`（`Universe`）串接自動續約與批次派送流程，因應短效期憑證趨勢。
 
 ### 5.3 長期（12 – 24+ 個月）：純後量子雙軌 PKI 與十年合規保證
 - **對應指南**：`08` 並結合 **Ubuntu Pro（FIPS 140-3 + 10–12 年 ESM）**

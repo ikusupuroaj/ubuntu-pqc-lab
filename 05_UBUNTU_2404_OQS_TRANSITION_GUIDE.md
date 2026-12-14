@@ -6,7 +6,7 @@
 > - **Canonical `Main` 倉庫**：`build-essential`、`cmake`、`ninja-build`、`libssl-dev`、`git`、`openssh-server`、`openssh-client`、`nginx`、`openssl`、`curl`  
 > - **Canonical 官方倉庫（含 `Universe`）查無收錄**：Ubuntu 24.04 LTS（Noble）未收錄 `liboqs-dev` 與 `oqs-provider`（兩者皆須從上游原始碼編譯）  
 > - **第三方原始碼編譯（非 Canonical 官方維護）**：`open-quantum-safe/liboqs`（tag `0.12.0`）＋ `open-quantum-safe/oqs-provider`（tag `0.8.0`）  
-> **關聯總指南**：[`00_UBUNTU_PQC_MASTER_GUIDE.md`](00_UBUNTU_PQC_MASTER_GUIDE.md)｜關聯前置指南：[`01_LXD_SANDBOX_AND_PQC_READINESS.md`](01_LXD_SANDBOX_AND_PQC_READINESS.md)、[`04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md`](04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md)
+> **關聯總指南**：[`00_UBUNTU_PQC_MASTER_GUIDE.md`](00_UBUNTU_PQC_MASTER_GUIDE.md)｜前置指南：[`01_LXD_SANDBOX_AND_PQC_READINESS.md`](01_LXD_SANDBOX_AND_PQC_READINESS.md)、[`04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md`](04_NETWORK_MTU_APP_COMPATIBILITY_BENCHMARK.md)
 
 > [!CAUTION]
 > **FIPS 140-3 合規紅線與實務優先順序警告**：

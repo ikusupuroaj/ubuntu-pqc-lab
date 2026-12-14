@@ -76,11 +76,11 @@ newgrp lxd
 lxd init --minimal
 ```
 
-最後執行 `lxc list` 確認 LXD 守護行程已經正常回應，畫面應該會顯示一張空白的執行個體表格（代表環境就緒）。
+最後執行 `lxc list pqc-` 確認 LXD 守護行程已經正常回應，畫面應該會顯示一張空白的執行個體表格（代表環境就緒）。
 
 ```bash
 # 驗證 LXD CLI 與背景服務可正常連線
-lxc list
+lxc list pqc-
 ```
 
 ---
@@ -103,11 +103,11 @@ lxc launch ubuntu:24.04 pqc-2404
 lxc launch ubuntu:26.04 pqc-2604
 ```
 
-等待幾秒讓容器完成開機與網路取得，接著用 `lxc list` 確認兩台容器的 `STATE` 都變成 `RUNNING`，且都有取得 `IPV4` 位址。
+等待幾秒讓容器完成開機與網路取得，接著用 `lxc list pqc-` 確認兩台容器的 `STATE` 都變成 `RUNNING`，且都有取得 `IPV4` 位址。
 
 ```bash
 # 確認兩台容器的運行狀態與 IPv4 網路分配
-lxc list
+lxc list pqc-
 ```
 
 > [!WARNING]
@@ -129,11 +129,11 @@ lxc snapshot pqc-2404 clean-base
 lxc snapshot pqc-2604 clean-base
 ```
 
-再次執行 `lxc list`，確認表格最右側的 `SNAPSHOTS` 欄位已各自顯示為 `1`。
+再次執行 `lxc list pqc-`，確認表格最右側的 `SNAPSHOTS` 欄位已各自顯示為 `1`。
 
 ```bash
 # 檢視容器清單與快照數量
-lxc list
+lxc list pqc-
 ```
 
 ---

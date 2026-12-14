@@ -4,7 +4,7 @@
 > **使用軟體來源**：  
 > - **Canonical `Main` 倉庫**：`nginx`、`openssl`、`iproute2`、`tcpdump`、`apache2-utils`（`ab`）、`python3`、`golang-go`、`curl`  
 > - **Canonical `Universe` 倉庫（選用對照）**：`wrk`、`nodejs`  
-> **關聯總指南**：[`00_UBUNTU_PQC_MASTER_GUIDE.md`](00_UBUNTU_PQC_MASTER_GUIDE.md)｜前置指南：[`03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md`](03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md)
+> **關聯總指南**：[`00_UBUNTU_PQC_MASTER_GUIDE.md`](00_UBUNTU_PQC_MASTER_GUIDE.md)｜前置指南：[`02_CBOM_CRYPTOGRAPHIC_INVENTORY_GUIDE.md`](02_CBOM_CRYPTOGRAPHIC_INVENTORY_GUIDE.md)、[`03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md`](03_UBUNTU_2604_NATIVE_PQC_SSH_NGINX.md)
 
 在真實企業環境導入 **PQC（Post-Quantum Cryptography，後量子密碼學）** 時，最常見的現場障礙往往不是演算法設定失敗，而是這三個跨層問題：第一，混合金鑰交換讓 TLS 握手封包變大，撞上 VPN 或防火牆的 **MTU 1400–1500 分段牆**；第二，**Go、Java、Node.js 或舊版 Ubuntu 24.04 容器** 不吃作業系統的 `libssl.so.3` 升級，無法靠換 OS 自動免疫；第三，導入前後的 **每秒握手連線數（CPS）** 落差究竟多少，需要量化壓測基準才能規劃硬體資源。
 
